@@ -2,3 +2,27 @@ page {
   padding: 0px;
   margin: 0px;
 }
+
+.login-password-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  margin: -16rpx -16rpx -16rpx 16rpx;
+  padding: 0;
+  border: 0;
+  border-radius: 24rpx;
+  background: transparent;
+  line-height: 1;
+}
+
+.login-password-toggle::after {
+  border: 0;
+}
+
+.login-password-toggle.login-password-toggle-active,
+.login-password-toggle:active {
+  background: #f3f4f6;
+}

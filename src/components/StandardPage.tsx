@@ -1,7 +1,7 @@
 import { Button, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { MaterialIcons } from 'taro-icons'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 type StandardPageProps = {
   title: string
@@ -27,6 +27,7 @@ type StandardPageLayout = {
 
 const DEFAULT_MENU_BUTTON_HEIGHT = 32
 const DEFAULT_MENU_BUTTON_TOP = 24
+const MENU_BUTTON_TOP_GAP = 4
 const DEFAULT_SAFE_BOTTOM = 0
 
 function getStandardPageLayout(): StandardPageLayout {
@@ -37,8 +38,12 @@ function getStandardPageLayout(): StandardPageLayout {
     const menuButton = typeof Taro.getMenuButtonBoundingClientRect === 'function'
       ? Taro.getMenuButtonBoundingClientRect()
       : null
-    const titleBarTop = menuButton?.top || windowInfo.statusBarHeight || DEFAULT_MENU_BUTTON_TOP
-    const titleBarContentHeight = menuButton?.height || DEFAULT_MENU_BUTTON_HEIGHT
+    const safeTop = Math.max(windowInfo.statusBarHeight || 0, windowInfo.safeArea?.top || 0)
+    const hasValidMenuButton = menuButton && menuButton.height > 0 && menuButton.top > 0 && menuButton.top >= safeTop
+    const titleBarTop = hasValidMenuButton
+      ? menuButton.top
+      : Math.max(DEFAULT_MENU_BUTTON_TOP, safeTop + MENU_BUTTON_TOP_GAP)
+    const titleBarContentHeight = hasValidMenuButton ? menuButton.height : DEFAULT_MENU_BUTTON_HEIGHT
     const safeBottom = windowInfo.safeArea
       ? Math.max(windowInfo.screenHeight - windowInfo.safeArea.bottom, 0)
       : DEFAULT_SAFE_BOTTOM
@@ -60,7 +65,8 @@ function getStandardPageLayout(): StandardPageLayout {
 }
 
 export function StandardPage({ title, subtitle, children, actionText, onAction }: StandardPageProps) {
-  const layout = getStandardPageLayout()
+  // 广告退场时微信可能返回临时坐标，保留本次进入页面时测得的布局。
+  const [layout] = useState(getStandardPageLayout)
 
   return (
     <View

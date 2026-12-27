@@ -19,5 +19,17 @@
     "bigPackageSizeSupport": false
   },
   "libVersion": "3.17.4",
-  "condition": {}
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "pages/map/index/index",
+          "pathName": "pages/map/index/index",
+          "query": "",
+          "scene": null,
+          "launchMode": "default"
+        }
+      ]
+    }
+  }
 }

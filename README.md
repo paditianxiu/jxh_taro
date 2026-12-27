@@ -38,6 +38,16 @@ pnpm build:weapp
 pnpm build:h5
 ```
 
+## 考试成绩激励视频
+
+在项目根目录的 `.env.local` 中填入微信小程序的激励视频广告位 ID，再运行 `pnpm build:weapp`。
+
+```dotenv
+TARO_APP_SCORES_REWARDED_VIDEO_AD_UNIT_ID=adunit-替换为实际广告位ID
+```
+
+配置生效后，正式登录的微信用户进入成绩页，需主动点击并完整观看视频后才会查询成绩。本次打开页面期间可筛选或刷新成绩。广告重试后仍不可用时，页面提供「直接查看成绩」入口。未配置广告位、设备不支持广告、游客模式和 H5 均直接查询。
+
 ## 接口依赖
 
 项目对接 `JXH_API.md` 中定义的 FastAPI 后端，默认接口地址为：

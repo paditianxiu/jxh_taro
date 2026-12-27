@@ -1,4 +1,4 @@
-import { View, Image, Text, Input } from '@tarojs/components'
+import { View, Image, Text, Input, Button } from '@tarojs/components'
 import './index.css'
 import JhHomeLogo from "@/assets/images/jh-home-logo.png"
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -22,6 +22,7 @@ export default function Index() {
 
   const [username, setUsername] = useState(() => getStoredLoginForm()?.username || '')
   const [password, setPassword] = useState(() => getStoredLoginForm()?.password || '')
+  const [passwordVisible, setPasswordVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [checkingSession, setCheckingSession] = useState(false)
 
@@ -173,13 +174,21 @@ export default function Index() {
             <View className='flex items-center border border-gray-200 rounded-2xl px-4 py-3.5 bg-white'>
               <MaterialIcons name='fingerprint' color='#1f1f1f' />
               <Input
-                className='flex-1 outline-none bg-transparent text-gray-900 placeholder-gray-400 text-sm font-medium ml-3'
+                className='min-w-0 flex-1 outline-none bg-transparent text-gray-900 placeholder-gray-400 text-sm font-medium ml-3'
                 type='text'
-                password
+                password={!passwordVisible}
                 placeholder='输入你的密码'
                 value={password}
                 onInput={event => setPassword(String(event.detail.value || ''))}
               />
+              <Button
+                className='login-password-toggle'
+                hoverClass='login-password-toggle-active'
+                aria-label={passwordVisible ? '隐藏密码' : '显示密码'}
+                onClick={() => setPasswordVisible(visible => !visible)}
+              >
+                <MaterialIcons name={passwordVisible ? 'visibility-off' : 'visibility'} color='#6b7280' size={20} />
+              </Button>
             </View>
           </View>
         </View>

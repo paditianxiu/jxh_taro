@@ -1,11 +1,13 @@
 import { Text, View } from '@tarojs/components'
-import Taro, { useLoad } from '@tarojs/taro'
-import { useMemo, useState } from 'react'
+import Taro, { useLoad, useUnload } from '@tarojs/taro'
+import { useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingState, StandardPage } from '@/components/StandardPage'
-import { jxhApi, type ScoreItem } from '@/services/jxhApi'
+import {  jxhApi, type ScoreItem } from '@/services/jxhApi'
 import { getJxhShareMessage } from '@/utils/share'
 
 const FILTER_ALL = '全部'
+
+type ScoreAdStatus = 'initializing' | 'ready' | 'playing' | 'incomplete' | 'unavailable' | 'unlocked'
 
 function parseScoreSemester(semester: string) {
   const normalized = semester.trim()
@@ -25,7 +27,10 @@ function uniqueValues(values: string[]) {
 export default function ScoresPage() {
   Taro.useShareAppMessage(() => getJxhShareMessage())
 
-  const [loading, setLoading] = useState(true)
+  const [adStatus, setAdStatus] = useState<ScoreAdStatus>('initializing')
+  const videoAdRef = useRef<{ ad: Taro.RewardedVideoAd; dispose: () => void } | null>(null)
+  const activeAttempt = useRef<{ shown: boolean } | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [scores, setScores] = useState<ScoreItem[]>([])
   const [selectedSchoolYear, setSelectedSchoolYear] = useState(FILTER_ALL)
@@ -44,9 +49,87 @@ export default function ScoresPage() {
     }
   }
 
-  useLoad(() => {
+  const unlockScores = () => {
+    setAdStatus('unlocked')
     void loadScores()
+  }
+
+  useLoad(() => {
+
+    if (
+      process.env.TARO_ENV !== 'weapp'  ||
+      typeof Taro.createRewardedVideoAd !== 'function' 
+    ) {
+      unlockScores()
+      return
+    }
+
+    try {
+      const ad = Taro.createRewardedVideoAd({ adUnitId: "adunit-bca3c0c8b4f60d9e" })
+      const onClose: Taro.RewardedVideoAd.OnCloseCallback = result => {
+        if (!activeAttempt.current) return
+
+        activeAttempt.current = null
+        if (result?.isEnded === true) {
+          unlockScores()
+        } else {
+          setAdStatus('incomplete')
+        }
+      }
+      const onError = () => {
+        // show/load 的拒绝负责启动失败和重试，这里只处理播放开始后的错误。
+        if (!activeAttempt.current?.shown) return
+
+        activeAttempt.current = null
+        setAdStatus('unavailable')
+      }
+
+      videoAdRef.current = {
+        ad,
+        dispose: () => {
+          ad.offClose?.(onClose)
+          ad.offError?.(onError)
+          ad.destroy?.()
+        }
+      }
+      ad.onClose(onClose)
+      ad.onError(onError)
+      setAdStatus('ready')
+    } catch {
+      setAdStatus('unavailable')
+    }
   })
+
+  useUnload(() => {
+    activeAttempt.current = null
+    videoAdRef.current?.dispose()
+    videoAdRef.current = null
+  })
+
+  const playVideoAd = async () => {
+    const ad = videoAdRef.current?.ad
+    if (!ad || activeAttempt.current) return
+
+    const attempt = { shown: false }
+    activeAttempt.current = attempt
+    setAdStatus('playing')
+
+    try {
+      try {
+        await ad.show()
+      } catch {
+        if (activeAttempt.current !== attempt) return
+        await ad.load()
+        if (activeAttempt.current !== attempt) return
+        await ad.show()
+      }
+      attempt.shown = true
+    } catch {
+      if (activeAttempt.current !== attempt) return
+      activeAttempt.current = null
+      setAdStatus('unavailable')
+    }
+  }
 
   const schoolYears = useMemo(
     () => uniqueValues(scores.map(item => parseScoreSemester(item.semester).schoolYear)),
@@ -69,9 +152,25 @@ export default function ScoresPage() {
   )
 
   return (
-    <StandardPage title='考试成绩' subtitle='课程成绩、学分与开课信息' actionText='刷新' onAction={loadScores}>
-      {loading ? (
+    <StandardPage
+      title='考试成绩'
+      subtitle='课程成绩、学分与开课信息'
+      actionText='刷新'
+      onAction={adStatus === 'unlocked' && !loading ? loadScores : undefined}
+    >
+      {adStatus === 'initializing' || loading ? (
         <LoadingState title='正在获取成绩' />
+      ) : adStatus === 'playing' ? (
+        <EmptyState title='正在打开视频广告' />
+      ) : adStatus === 'unavailable' ? (
+        <EmptyState title='视频广告暂不可用' actionText='直接查看成绩' onAction={unlockScores} />
+      ) : adStatus !== 'unlocked' ? (
+        <EmptyState
+          title='观看视频广告后查看成绩'
+          description={adStatus === 'incomplete' ? '上次未看完，请完整观看后再查看成绩。' : undefined}
+          actionText='观看视频广告'
+          onAction={playVideoAd}
+        />
       ) : error ? (
         <EmptyState title='成绩加载失败' description={error} actionText='重试' onAction={loadScores} />
       ) : scores.length === 0 ? (

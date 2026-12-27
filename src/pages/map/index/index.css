@@ -102,69 +102,19 @@
   background: #2f6654;
 }
 
-.model-canvas {
+.tile-map {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.model-loading {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24rpx;
-  background: rgba(250, 241, 214, 0.84);
-}
-
-.model-loading-title {
-  color: #29483d;
-  font-size: 28rpx;
-  font-weight: 600;
-}
-
-.model-progress {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  width: 62%;
-}
-
-.model-progress-track {
-  flex: 1;
-  height: 10rpx;
   overflow: hidden;
-  border-radius: 999rpx;
-  background: #e2d5b3;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
-.model-progress-fill {
-  height: 100%;
-  border-radius: 999rpx;
-  background: #486b57;
-  transition: width 180ms ease;
-}
-
-.model-progress-text {
-  min-width: 58rpx;
-  color: #486b57;
-  font-size: 22rpx;
-  text-align: right;
-}
-
-.model-retry {
-  padding: 14rpx 34rpx;
-  border-radius: 999rpx;
-  color: #fff9e6;
-  background: #486b57;
-  font-size: 24rpx;
+.tile-image {
+  position: absolute;
+  display: block;
 }
 
 .building-panel {
@@ -216,6 +166,8 @@
   height: 0;
   min-height: 0;
   margin-top: 6rpx;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .building-grid {
